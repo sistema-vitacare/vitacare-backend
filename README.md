@@ -223,6 +223,27 @@ login ja devolve sessao normal.
 > concedidas aos perfis `admin` e `platform_admin` como matriz de acesso
 > aprovada (RF005/RF016).
 
+## Seed de demonstracao
+
+Para testar telas, relatorios e jobs com volume, `npm run seed:demo` popula um
+banco ja migrado com **seis organizacoes ficticias** do interior paulista e
+cerca de **90 dias de uso simulado**: pacientes com condicoes e medicoes
+coerentes, familiares, formularios versionados, registros, anexos,
+medicamentos com agenda, alertas das tres origens (leitura, ausencia e
+lembrete) com resolucoes, notificacoes, termo aceito e trilha de auditoria. Os tres
+administradores master do time (Enzo, Mateus e Miguel; e-mails reais so em
+`src/database/seeds/demo/demoCatalog.ts`) entram na organizacao `vitacare`.
+
+```bash
+npm run seed:demo                       # API rodando no host
+docker compose exec api node dist/cli/seed-demo.js   # API no Docker (anexos no volume)
+npm run seed:demo -- --no-attachments   # sem gravar arquivos de anexo
+```
+
+Senha de todas as contas criadas: `12345678`. Mesmas guardas do `seed:dev`
+(so `development`/`test`, idempotente). Detalhes, organizacoes e cenarios em
+[src/database/README.md](src/database/README.md#seed-de-demonstracao).
+
 ## Manual de integracao da API
 
 O [manual Markdown](docs/api/README.md) lista as rotas realmente disponiveis,
