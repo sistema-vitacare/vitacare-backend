@@ -145,6 +145,15 @@ export interface DemoSeedOptions {
   /** Grava os arquivos dos anexos em `storagePath` (mesmo volume da API). */
   attachments: boolean;
   storagePath: string;
+  /** Senha das contas criadas; padrao, a de desenvolvimento. */
+  password?: string;
+  /**
+   * Base de demonstracao em producao (decisao de Mateus em 2026-11-30): nenhum
+   * usuario ficticio recebe e-mail (os enderecos `.test` nao existem e o SMTP
+   * de producao esta ligado) e nenhum termo de plano vence, para o aviso de
+   * vencimento nao disparar.
+   */
+  production?: boolean;
 }
 
 export interface DemoAccount {
@@ -371,6 +380,7 @@ class DemoWorld {
     readonly masters: MasterModel[],
     readonly terms: TermsVersion | null,
     readonly attachments: boolean,
+    readonly production: boolean,
   ) {
     this.windowStart = addMs(now, -HISTORY_DAYS * DAY_MS);
   }
@@ -1050,10 +1060,11 @@ class OrganizationSimulator {
       }
       case 'expiring': {
         const renewedAt = world.ago(100);
-        const endsAt = brazilLocalToInstant(
-          addDays(localDay(world.now), 5),
-          '00:00',
-        );
+        // Em producao o termo fica sem fim: o aviso de vencimento iria por
+        // e-mail para enderecos ficticios.
+        const endsAt = world.production
+          ? null
+          : brazilLocalToInstant(addDays(localDay(world.now), 5), '00:00');
 
         term({
           plan: 'basic',
@@ -1067,7 +1078,9 @@ class OrganizationSimulator {
           startsAt: renewedAt,
           endsAt,
           origin: 'assignment',
-          reason: 'Contrato semestral com vencimento definido.',
+          reason: world.production
+            ? 'Renovação do contrato.'
+            : 'Contrato semestral com vencimento definido.',
           assignedBy: master(0),
         });
 
@@ -1079,7 +1092,7 @@ class OrganizationSimulator {
           termId,
           {
             usagePlanId: world.plans.basic,
-            endsAt: endsAt.toISOString(),
+            endsAt: endsAt?.toISOString() ?? null,
             userLimit: null,
             patientLimit: null,
           },
@@ -3178,7 +3191,11 @@ class OrganizationSimulator {
       'recanto-dos-ipes': 0,
     };
 
-    for (const user of this.org.users.filter((u) => u.pending === null)) {
+    const production = this.world.production;
+
+    for (const user of this.org.users.filter(
+      (u) => u.pending === null || production,
+    )) {
       let preference: PreferenceModel | null = null;
 
       if (
@@ -3213,9 +3230,24 @@ class OrganizationSimulator {
         preference.channels.absence.email = false;
       }
 
+      // Em producao todo usuario ficticio, inclusive o pendente, fica sem e-mail.
+      if (production) {
+        preference ??= base();
+
+        for (const channel of Object.values(preference.channels)) {
+          channel.email = false;
+        }
+      }
+
       if (!preference) continue;
 
-      const at = addMs(user.activatedAt!, this.random.float(1, 72) * HOUR_MS);
+      const at = minDate(
+        addMs(
+          user.activatedAt ?? user.createdAt,
+          this.random.float(1, 72) * HOUR_MS,
+        ),
+        addMs(this.world.now, -MINUTE_MS),
+      );
 
       this.org.preferences.set(user.id, preference);
       this.world.push('notification_preferences', {
@@ -3238,16 +3270,19 @@ class OrganizationSimulator {
         updated_at: at,
         deleted_at: null,
       });
-      this.world.audit(
-        this.org.id,
-        user,
-        user.profile,
-        'notification_preferences.updated',
-        'notification_preferences',
-        user.id,
-        { changed: ['channels'] },
-        minDate(at, this.world.now),
-      );
+      // Quem ainda nao entrou nao alterou nada: sem evento de auditoria.
+      if (user.activatedAt) {
+        this.world.audit(
+          this.org.id,
+          user,
+          user.profile,
+          'notification_preferences.updated',
+          'notification_preferences',
+          user.id,
+          { changed: ['channels'] },
+          at,
+        );
+      }
     }
   }
 
@@ -3769,7 +3804,7 @@ export const runDemoSeed = async (
   passwords: PasswordHasher,
   options: DemoSeedOptions,
 ): Promise<DemoSeedResult> => {
-  const passwordHash = await passwords.hash(DEMO_PASSWORD);
+  const passwordHash = await passwords.hash(options.password ?? DEMO_PASSWORD);
   const root = resolve(options.storagePath);
   const written: string[] = [];
 
@@ -3838,6 +3873,7 @@ export const runDemoSeed = async (
         masters,
         terms ?? null,
         options.attachments,
+        options.production === true,
       );
       const orgs: OrgModel[] = [];
 
@@ -3915,36 +3951,54 @@ export const runDemoSeed = async (
         orgs.push(org);
       }
 
-      const simulators = orgs.map(
-        (org) => new OrganizationSimulator(world, org),
-      );
+      const totals = new Map<string, number>([['organizations', orgs.length]]);
+      let files = 0;
 
-      for (const simulator of simulators) simulator.run();
-      for (const simulator of simulators) await simulator.finishAttachments();
+      // Uma organizacao por vez, gravada e liberada antes da proxima: o pico
+      // de memoria e o da maior, nao o da base inteira (o container de
+      // producao tem 512 MiB divididos com a API).
+      for (const org of orgs) {
+        const simulator = new OrganizationSimulator(world, org);
 
-      const counts: Array<[string, number]> = [['organizations', orgs.length]];
+        simulator.run();
+        await simulator.finishAttachments();
 
-      for (const table of TABLE_ORDER) {
-        counts.push([
-          table,
-          await insertRows(manager, table, world.tables.get(table)!),
-        ]);
-      }
+        for (const table of TABLE_ORDER) {
+          const rows = world.tables.get(table)!;
 
-      for (const file of world.files) {
-        const path = join(root, file.key);
+          totals.set(
+            table,
+            (totals.get(table) ?? 0) + (await insertRows(manager, table, rows)),
+          );
+          rows.length = 0;
+        }
 
-        await mkdir(dirname(path), { recursive: true });
-        written.push(path);
-        await writeFile(path, file.content);
-        await chmod(path, 0o640);
+        for (const file of world.files) {
+          const path = join(root, file.key);
+
+          await mkdir(dirname(path), { recursive: true });
+          written.push(path);
+          await writeFile(path, file.content);
+          await chmod(path, 0o640);
+        }
+
+        files += world.files.length;
+        world.files.length = 0;
+        org.users = [];
+        org.patients = [];
+        org.links = [];
+        org.forms = [];
+        org.rules = [];
+        org.records = [];
+        org.alerts = [];
+        org.preferences.clear();
       }
 
       return {
         applied: true,
         mastersCreated: created,
-        counts,
-        files: world.files.length,
+        counts: [...totals.entries()],
+        files,
         accounts: world.accounts,
       };
     });

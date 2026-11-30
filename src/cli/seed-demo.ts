@@ -16,10 +16,19 @@ const USAGE = `Uso:
   npm run seed:demo [-- --no-attachments]
   node dist/cli/seed-demo.js [--no-attachments]   (dentro do container)
 
+  Producao (dentro do container app-vitacare, como usuario node):
+  DEMO_SEED_PASSWORD='<senha forte>' node dist/cli/seed-demo.js --allow-production
+
 Popula o banco com organizacoes, usuarios, pacientes e ~90 dias de uso
 ficticio, alem dos administradores master. Rode onde a API le os anexos
 (STORAGE_PATH): com a API no Docker, rode dentro do container; sem isso, use
---no-attachments para nao deixar anexo sem arquivo.`;
+--no-attachments para nao deixar anexo sem arquivo.
+
+Em producao exige --allow-production e DEMO_SEED_PASSWORD (8 a 128
+caracteres, diferente da senha de desenvolvimento). Nenhum usuario ficticio
+recebe e-mail e nenhum plano vence.`;
+
+const OPTIONS = ['--no-attachments', '--allow-production'];
 
 const required = (name: string, value: string | undefined): string => {
   if (!value) {
@@ -29,29 +38,50 @@ const required = (name: string, value: string | undefined): string => {
   return value;
 };
 
+interface SeedMode {
+  attachments: boolean;
+  production: boolean;
+  password: string;
+}
+
 /**
- * Senha conhecida e contas de pessoas reais do time (os masters): fora de
- * desenvolvimento isso e incidente, como no `seed:dev`.
+ * Fora de desenvolvimento a senha conhecida seria incidente. Producao so com
+ * pedido explicito (decisao de Mateus em 2026-11-30) e senha propria; nesse
+ * modo o seed tambem desliga o e-mail dos usuarios ficticios.
  */
-const assertDevelopment = (): void => {
-  const environment = process.env.NODE_ENV ?? 'development';
-
-  if (environment !== 'development' && environment !== 'test') {
-    throw new Error(
-      `Seed de demonstracao bloqueado em NODE_ENV=${environment}. ` +
-        'Ele cria contas com senha conhecida e nao deve existir fora do ambiente local.',
-    );
-  }
-};
-
-const parseArguments = (argv: string[]): { attachments: boolean } => {
+const resolveMode = (argv: string[]): SeedMode => {
   for (const argument of argv) {
-    if (argument !== '--no-attachments') {
+    if (!OPTIONS.includes(argument)) {
       throw new Error(`Argumento nao reconhecido: ${argument}.\n\n${USAGE}`);
     }
   }
 
-  return { attachments: !argv.includes('--no-attachments') };
+  const environment = process.env.NODE_ENV ?? 'development';
+  const local = environment === 'development' || environment === 'test';
+  const production = argv.includes('--allow-production');
+  const password = process.env.DEMO_SEED_PASSWORD ?? '';
+
+  if (!local && !production) {
+    throw new Error(
+      `Seed de demonstracao bloqueado em NODE_ENV=${environment}. ` +
+        'Para popular este ambiente, use --allow-production com DEMO_SEED_PASSWORD.',
+    );
+  }
+
+  if (
+    production &&
+    (password.length < 8 || password.length > 128 || password === DEMO_PASSWORD)
+  ) {
+    throw new Error(
+      'DEMO_SEED_PASSWORD obrigatoria com --allow-production: 8 a 128 caracteres, diferente da senha de desenvolvimento.',
+    );
+  }
+
+  return {
+    attachments: !argv.includes('--no-attachments'),
+    production,
+    password: production ? password : password || DEMO_PASSWORD,
+  };
 };
 
 /** Uma conta por perfil e organizacao, para nao listar ~170 usuarios. */
@@ -71,9 +101,9 @@ const sampleAccounts = (accounts: DemoAccount[]): DemoAccount[] => {
 const main = async (): Promise<void> => {
   loadEnv({ path: process.env.ENV_FILE ?? '.env', quiet: true });
 
-  assertDevelopment();
-
-  const { attachments } = parseArguments(process.argv.slice(2));
+  const { attachments, production, password } = resolveMode(
+    process.argv.slice(2),
+  );
   const settings = databaseConfig();
   const storagePath = process.env.STORAGE_PATH ?? './storage';
 
@@ -93,6 +123,8 @@ const main = async (): Promise<void> => {
     const result = await runDemoSeed(dataSource, new PasswordHasher(), {
       attachments,
       storagePath,
+      password,
+      production,
     });
 
     const lines = [
@@ -124,7 +156,9 @@ const main = async (): Promise<void> => {
 
     lines.push(
       '',
-      `senha de todas as contas criadas pelo seed: ${DEMO_PASSWORD}`,
+      production
+        ? 'senha de todas as contas criadas: a de DEMO_SEED_PASSWORD (nao exibida). E-mail desligado para os usuarios ficticios.'
+        : `senha de todas as contas criadas pelo seed: ${password}`,
       'Masters que ja existiam mantem a senha atual.',
       '',
     );

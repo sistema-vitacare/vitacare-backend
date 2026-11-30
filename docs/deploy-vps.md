@@ -516,6 +516,43 @@ Depois o master cadastra cada organização com o primeiro administrador em
 `POST /api/v1/organizations` (manual:
 [`organizations-criar.md`](api/endpoints/organizations-criar.md)).
 
+### 9a. Base de demonstração (opcional, decisão de Mateus em 2026-11-30)
+
+O seed de demonstração cria as seis organizações fictícias com ~90 dias de uso
+e os três masters do time ([src/database/README.md](../src/database/README.md#seed-de-demonstracao)).
+Em produção ele só roda com `--allow-production` e uma senha própria em
+`DEMO_SEED_PASSWORD` (8 a 128 caracteres, nunca `12345678`). Nesse modo:
+
+- nenhum usuário fictício recebe e-mail: todos ficam com o canal de e-mail
+  desligado, inclusive os pendentes, porque os endereços `.test` não existem e
+  o SMTP de produção está ligado;
+- nenhum plano tem data de fim, então o aviso de vencimento não sai;
+- master que já existe mantém a senha atual; os ausentes são criados com a
+  senha informada e aceitam o termo no primeiro login.
+
+**Não tem volta:** a auditoria é imutável, então as organizações de
+demonstração não podem ser apagadas depois (só inativadas pelo master). Faça
+um backup antes. O processo usa ~200 MB ao lado da API, dentro dos 512 MiB do
+container.
+
+No console do Portainer (container `app-vitacare`, comando `/bin/sh`, usuário
+`node`, porque a imagem é Alpine e não tem bash) ou por `docker exec -it -u node
+app-vitacare sh`:
+
+```sh
+read -rsp 'Senha das contas de demonstracao: ' DEMO_SEED_PASSWORD; echo
+```
+
+```sh
+DEMO_SEED_PASSWORD="$DEMO_SEED_PASSWORD" node dist/cli/seed-demo.js --allow-production
+unset DEMO_SEED_PASSWORD
+```
+
+`npm run seed:demo` não funciona na imagem: é o comando de desenvolvimento, com
+`ts-node`. Esperado: `Seed de demonstracao aplicado.`, a contagem de linhas, a
+lista de contas de exemplo e a senha **não** exibida. Rodar de novo encerra
+sem recriar nada.
+
 ### 10. GitHub
 
 Settings → Secrets and variables → Actions: secret `PORTAINER_WEBHOOK_URL` (URL

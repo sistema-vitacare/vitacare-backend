@@ -126,6 +126,15 @@ ou, na imagem, `node dist/cli/seed-demo.js`; `--no-attachments` pula os
 arquivos. Mesmas guardas do seed de desenvolvimento: so `NODE_ENV`
 `development`/`test`, senha unica `12345678`.
 
+**Producao (decisao de Mateus em 2026-11-30):** so com `--allow-production` e
+`DEMO_SEED_PASSWORD` (8 a 128 caracteres, diferente de `12345678`). Nesse modo
+todo usuario ficticio, inclusive o pendente, fica com o e-mail desligado nas
+preferencias (os enderecos `.test` nao existem e o SMTP de producao esta
+ligado), nao ha entrega de e-mail historica e nenhum termo de plano tem data de
+fim (o aviso de vencimento iria por e-mail). As organizacoes sao gravadas e
+liberadas uma por vez: o pico fica em ~200 MB, para caber ao lado da API nos
+512 MiB do container. Roteiro em `docs/deploy-vps.md` (secao 9a).
+
 - **Plataforma:** reaproveita a organizacao `vitacare` (ou a cria) e garante os
   tres masters do time (`DEMO_MASTERS` em `demoCatalog.ts`, com os e-mails
   reais pedidos por Mateus). Master ja existente nao e alterado. Os masters
@@ -168,8 +177,11 @@ arquivos. Mesmas guardas do seed de desenvolvimento: so `NODE_ENV`
 Evidencia em `tests/database/demoSeed.e2e-spec.ts` (PostgreSQL descartavel:
 contagens, segunda execucao sem duplicar, alertas iguais a `MATCHES`, jobs reais
 de ausencia e lembrete sem atraso, limites de plano, vinculos e autoria,
-arquivos dos anexos e login) e `tests/database/demoSeedData.spec.ts` (respostas
-geradas = `parseFieldAnswer`, CPFs validos).
+arquivos dos anexos e login), `tests/database/demoSeedProduction.e2e-spec.ts`
+(modo producao: e-mail desligado inclusive para alerta novo, nenhum plano
+vencendo, senha informada aceita e a de desenvolvimento recusada) e
+`tests/database/demoSeedData.spec.ts` (respostas geradas = `parseFieldAnswer`,
+CPFs validos).
 
 ## Migration de autenticacao
 
