@@ -118,6 +118,59 @@ Seed nao e migration: ele **nao** altera schema e nao entra no historico de
 migrations. Nenhum dado de desenvolvimento deve chegar a homologacao ou
 producao.
 
+## Seed de demonstracao
+
+`seeds/demo/` (2026-11-30) popula um banco migrado com uso ficticio, para
+testar telas, relatorios, painel e jobs com volume. Roda por `npm run seed:demo`
+ou, na imagem, `node dist/cli/seed-demo.js`; `--no-attachments` pula os
+arquivos. Mesmas guardas do seed de desenvolvimento: so `NODE_ENV`
+`development`/`test`, senha unica `12345678`.
+
+- **Plataforma:** reaproveita a organizacao `vitacare` (ou a cria) e garante os
+  tres masters do time (`DEMO_MASTERS` em `demoCatalog.ts`, com os e-mails
+  reais pedidos por Mateus). Master ja existente nao e alterado. Os masters
+  nao tem o termo aceito: aceitam no primeiro login.
+- **Seis organizacoes** (`demoCatalog.ts`): Santa Clara Geriatria (Ribeirao
+  Preto, Enterprise, cuidadora desligada com pacientes repassados, convite por
+  link pendente e familiar com senha provisoria valida, rascunho de formulario),
+  Bem Viver Home Care (Franca, Basic que virou Enterprise por solicitacao
+  aprovada, formulario desativado), Hospital Sao Lucas - Atencao Domiciliar
+  (Araraquara, Enterprise com limites expandidos para 80/1.500, troca de
+  responsavel, regra inativa), Consultorio Dra. Helena Prado (Sao Carlos, Basic,
+  so diabeticos, solicitacao recusada), Residencial Recanto dos Ipes (Barretos,
+  ILPI no limite de 10 usuarios, termo que vence em 5 dias e solicitacao
+  pendente) e Cuidar Mais (Bebedouro, organizacao inativa com pacientes
+  inativados antes).
+- **Uso simulado de 90 dias** (`demoSeed.ts`, `demoClinical.ts`): pacientes com
+  condicoes cronicas coerentes, medicoes com ruido, tendencia e episodios
+  (febre, descompensacao cardiaca, exacerbacao de DPOC), registros anulados e
+  refeitos, anexos PNG/PDF sinteticos, medicamentos com agenda (tratamentos
+  curtos encerrados, lembretes ligados depois por edicao), regras gerais e
+  individuais, alertas das tres origens, resolucoes, notificacoes com leitura,
+  preferencias, acessos, exportacoes e o aceite do termo vigente.
+- **Coerencia com a aplicacao:** os alertas por leitura seguem a consulta
+  `MATCHES` do `AlertRepository`; ausencia e lembrete usam as mesmas funcoes da
+  automacao (`absenceDueDates`, `reminderOccurrences`, mensagens); respostas
+  saem na forma de `parseFieldAnswer`; destinatarios seguem a regra de
+  `insertAlertNotifications` no instante de cada alerta. Os cursores dos jobs
+  (`alerts_evaluated_at`, `checked_through`, `next_due_at`,
+  `dispatched_through`) ficam no instante do seed, entao a API nao gera
+  atrasados ao subir. Datas sao relativas a execucao, com semente fixa.
+- **Uma transacao:** ou entra tudo, ou nada (os arquivos ja gravados sao
+  apagados na falha). Rodar de novo encerra sem recriar quando as organizacoes
+  ja existem; so cria master ausente. Para recomecar, recrie o banco e aplique
+  as migrations: a trilha de auditoria e imutavel e nao se apaga.
+- **Anexos:** os arquivos vao para `STORAGE_PATH`, que precisa ser o mesmo
+  diretorio que a API le. Com a API no Docker, rode o seed dentro do container
+  (`docker compose exec api node dist/cli/seed-demo.js`); do host, rode com
+  `--no-attachments` para nao deixar anexo sem arquivo.
+
+Evidencia em `tests/database/demoSeed.e2e-spec.ts` (PostgreSQL descartavel:
+contagens, segunda execucao sem duplicar, alertas iguais a `MATCHES`, jobs reais
+de ausencia e lembrete sem atraso, limites de plano, vinculos e autoria,
+arquivos dos anexos e login) e `tests/database/demoSeedData.spec.ts` (respostas
+geradas = `parseFieldAnswer`, CPFs validos).
+
 ## Migration de autenticacao
 
 `migrations/1790000000000-CreateAuthSchema.ts` acrescenta `organizations.code`
