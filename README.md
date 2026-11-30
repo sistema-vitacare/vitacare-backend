@@ -241,7 +241,10 @@ npm run seed:demo -- --no-attachments   # sem gravar arquivos de anexo
 ```
 
 Senha de todas as contas criadas: `12345678`. Mesmas guardas do `seed:dev`
-(so `development`/`test`, idempotente). Detalhes, organizacoes e cenarios em
+(so `development`/`test`, idempotente). Em producao so roda com
+`--allow-production` e senha propria em `DEMO_SEED_PASSWORD`, sem e-mail para
+os usuarios ficticios: roteiro em
+[docs/deploy-vps.md](docs/deploy-vps.md#9a-base-de-demonstração-opcional-decisão-de-mateus-em-2026-11-30). Detalhes, organizacoes e cenarios em
 [src/database/README.md](src/database/README.md#seed-de-demonstracao).
 
 ## Manual de integracao da API
