@@ -5,6 +5,7 @@ import type { DataSource } from 'typeorm';
 
 import { PublishTermsOfUseV11792200000001 } from '@/database/migrations/1792200000001-PublishTermsOfUseV1';
 import { PublishTermsOfUseV21792300000000 } from '@/database/migrations/1792300000000-PublishTermsOfUseV2';
+import { PublishTermsOfUseV31792400000000 } from '@/database/migrations/1792400000000-PublishTermsOfUseV3';
 import { DEMO_MASTERS } from '@/database/seeds/demo/demoCatalog';
 import {
   DEMO_ORGANIZATION_CODES,
@@ -102,6 +103,7 @@ describeWithDatabase('seed de demonstracao em PostgreSQL descartavel', () => {
       ...ALL_MIGRATIONS,
       PublishTermsOfUseV11792200000001,
       PublishTermsOfUseV21792300000000,
+      PublishTermsOfUseV31792400000000,
     ]);
     await dataSource.initialize();
 

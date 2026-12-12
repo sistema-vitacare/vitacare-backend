@@ -752,7 +752,7 @@ Marcar só o que foi conferido, com a data. Estado da OPS-01 em
       Mateus em 2026-11-17.
 - [ ] Termo de uso publicado: na API, sim — o master aceitou a versão 1 em
       2026-11-16 pelo domínio, e a versão 2 (DOC-03, 2026-11-17, sem a promessa
-      de cópia de segurança diária) sai no deploy seguinte e pede novo aceite. Falta o frontend linkar `/termos` no rodapé e
+      de cópia de segurança diária) sai no deploy seguinte e pede novo aceite; a versão 3 (2026-12-12, sessão encerrada após 12 horas sem uso) também. Falta o frontend linkar `/termos` no rodapé e
       tratar `403 TERMS_ACCEPTANCE_REQUIRED` ([Termo de uso](#termo-de-uso-e-aceite-be-32)).
 - [x] `CORS_ORIGINS` só com a origem do frontend (preflight de
       `https://vitacare.bizys.com.br` com `204` em 2026-11-16).
@@ -817,13 +817,14 @@ Marcar só o que foi conferido, com a data. Estado da OPS-01 em
 - **Texto:** `docs/termos/termo-de-uso-v<N>.md`, versionado no repositório. A
   versão publicada é identificada pelo número e pelo SHA-256 do conteúdo.
 - **Publicação:** só por migration, no deploy. A versão 1 vem da
-  `1792200000001-PublishTermsOfUseV1` e a versão 2 (vigente desde a DOC-03,
-  2026-11-17) da `1792300000000-PublishTermsOfUseV2`. Cada uma guarda o texto e
+  `1792200000001-PublishTermsOfUseV1`, a versão 2 (DOC-03, 2026-11-17) da
+  `1792300000000-PublishTermsOfUseV2` e a versão 3 (vigente desde 2026-12-12,
+  sessão de 12 horas sem uso) da `1792400000000-PublishTermsOfUseV3`. Cada uma guarda o texto e
   o hash como constantes, e um teste confere que batem com o arquivo. Para uma versão nova:
   1. criar `docs/termos/termo-de-uso-v<N>.md` (Markdown simples: `#`, `##`,
      parágrafos, listas `-` e `1.`, negrito `**`; sem tabela nem link);
   2. criar a migration `PublishTermsOfUseV<N>` no mesmo molde, com teste de
-     hash igual ao da v1 e da v2 (`tests/modules/Terms/termsContent.spec.ts`);
+     hash igual ao das versões anteriores (`tests/modules/Terms/termsContent.spec.ts`);
   3. merge na `main`: o entrypoint aplica a migration e, a partir da requisição
      seguinte, **todos** os usuários precisam aceitar de novo (inclusive quem
      está logado). Os aceites antigos continuam guardados.
