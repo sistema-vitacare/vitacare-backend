@@ -4,16 +4,16 @@ import request from 'supertest';
 
 import { TERMS_V1_HASH } from '@/database/migrations/1792200000001-PublishTermsOfUseV1';
 import {
-  TERMS_V2_CONTENT,
-  TERMS_V2_HASH,
-  TERMS_V2_TITLE,
-} from '@/database/migrations/1792300000000-PublishTermsOfUseV2';
+  TERMS_V3_CONTENT,
+  TERMS_V3_HASH,
+  TERMS_V3_TITLE,
+} from '@/database/migrations/1792400000000-PublishTermsOfUseV3';
 
 import { bootFullApp, type FullApp } from '../../app/fullApp.fixtures';
 
 /**
  * BE-32 de ponta a ponta sobre a API inteira, com as versoes publicadas pelas
- * migrations como em producao (a vigente e a 2 desde a DOC-03, 2026-11-17): o login sem aceite so le o termo e a propria
+ * migrations como em producao (a vigente e a 3 desde 2026-12-12, com a sessao de 12 horas sem uso): o login sem aceite so le o termo e a propria
  * sessao, aceita e sai; o aceite grava a prova (data, IP, navegador, versao,
  * hash, perfil e requisicao) uma vez so; uma versao nova bloqueia de novo ate
  * em sessao aberta; admin ve so a propria organizacao e o master todas, com
@@ -28,10 +28,10 @@ const describeWithInfrastructure =
 const PASSWORD = 'senha definitiva do termo';
 
 /** Versao vigente publicada pelas migrations e a anterior, ainda legivel. */
-const CURRENT_VERSION = 2;
+const CURRENT_VERSION = 3;
 const PREVIOUS_VERSION = 1;
 /** Versao que o teste publica a mais, para simular uma troca do termo. */
-const NEXT_VERSION = 3;
+const NEXT_VERSION = 4;
 const USER_AGENT = 'vitacare-e2e/1.0';
 
 const cpfFrom = (base: string): string => {
@@ -190,9 +190,9 @@ describeWithInfrastructure(
       expect(current.status).toBe(200);
       expect(dataOf(current)).toMatchObject({
         version: CURRENT_VERSION,
-        title: TERMS_V2_TITLE,
-        content: TERMS_V2_CONTENT,
-        contentHash: TERMS_V2_HASH,
+        title: TERMS_V3_TITLE,
+        content: TERMS_V3_CONTENT,
+        contentHash: TERMS_V3_HASH,
       });
     });
 
@@ -256,7 +256,7 @@ describeWithInfrastructure(
       expect(response.status).toBe(200);
       expect(dataOf(response)).toMatchObject({
         version: CURRENT_VERSION,
-        contentHash: TERMS_V2_HASH,
+        contentHash: TERMS_V3_HASH,
         alreadyAccepted: false,
       });
 
@@ -265,7 +265,7 @@ describeWithInfrastructure(
       expect(row).toMatchObject({
         user_agent: USER_AGENT,
         profile_code: 'platform_admin',
-        content_hash: TERMS_V2_HASH,
+        content_hash: TERMS_V3_HASH,
         terms_version: CURRENT_VERSION,
         request_id: (response.body as { meta: { requestId: string } }).meta
           .requestId,
@@ -523,7 +523,7 @@ describeWithInfrastructure(
         dataOf<{ contentHash: string }>(
           await http('get', `/terms/versions/${CURRENT_VERSION}`),
         ).contentHash,
-      ).toBe(TERMS_V2_HASH);
+      ).toBe(TERMS_V3_HASH);
     });
 
     it('a pagina e o JSON abrem sem login e mostram o mesmo texto', async () => {

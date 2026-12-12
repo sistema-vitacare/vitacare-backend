@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import authConfig from '@/config/auth.config';
+
 import {
   TERMS_V1_CONTENT,
   TERMS_V1_HASH,
@@ -12,6 +14,11 @@ import {
   TERMS_V2_HASH,
   TERMS_V2_TITLE,
 } from '@/database/migrations/1792300000000-PublishTermsOfUseV2';
+import {
+  TERMS_V3_CONTENT,
+  TERMS_V3_HASH,
+  TERMS_V3_TITLE,
+} from '@/database/migrations/1792400000000-PublishTermsOfUseV3';
 
 /**
  * O texto publicado por cada migration e o arquivo versionado em
@@ -44,6 +51,12 @@ describe.each([
     content: TERMS_V2_CONTENT,
     hash: TERMS_V2_HASH,
     title: TERMS_V2_TITLE,
+  },
+  {
+    version: 3,
+    content: TERMS_V3_CONTENT,
+    hash: TERMS_V3_HASH,
+    title: TERMS_V3_TITLE,
   },
 ])('termo de uso v$version', ({ version, content, hash, title }) => {
   const file = termsFile(version);
@@ -80,5 +93,24 @@ describe('termo de uso v2 (DOC-03)', () => {
         '',
       ),
     );
+  });
+});
+
+describe('termo de uso v3 (sessao de 12 horas sem uso)', () => {
+  it('so troca na v2 o prazo de inatividade da sessao, igual ao da API', () => {
+    const before =
+      '- exige login e senha, e encerra a sessão após 30 minutos sem uso;\n';
+    const after =
+      '- exige login e senha, e encerra a sessão após 12 horas sem uso;\n';
+
+    expect(TERMS_V2_CONTENT).toContain(before);
+    expect(TERMS_V3_CONTENT).not.toMatch(/30 minutos/);
+    expect(TERMS_V3_CONTENT).toBe(
+      TERMS_V2_CONTENT.replace('\nVersão 2\n', '\nVersão 3\n').replace(
+        before,
+        after,
+      ),
+    );
+    expect(authConfig().sessionIdleSeconds).toBe(12 * 60 * 60);
   });
 });

@@ -1,7 +1,7 @@
 ---
 title: Termo de uso vigente
 status: atual
-updated: 2026-11-17
+updated: 2026-12-12
 method: GET
 path: /api/v1/terms/current
 source: src/modules/Terms/terms.controller.ts
@@ -36,12 +36,12 @@ curl -i 'https://api.example.com/api/v1/terms/current' -H 'Accept: application/j
 ```json
 {
   "data": {
-    "version": 2,
+    "version": 3,
     "title": "Termo de Uso e Privacidade do VitaCare",
-    "content": "# Termo de Uso e Privacidade do VitaCare\n\nVersão 2\n\nLeia com calma. ...",
-    "contentHash": "09c2057a90aaaa0af15aaf03c0d56db6fae99c47db942d1df6e2c79b32de3915",
+    "content": "# Termo de Uso e Privacidade do VitaCare\n\nVersão 3\n\nLeia com calma. ...",
+    "contentHash": "9a6e14d00b4dfb394fa3aafe70d34beddb187a9e5fddebdf3bf539956a76efd6",
     "publishedAt": "2026-11-13T12:00:00.000Z",
-    "pageUrl": "/termos?versao=2"
+    "pageUrl": "/termos?versao=3"
   },
   "meta": {
     "requestId": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e",

@@ -1,7 +1,7 @@
 ---
 title: Login em uma organização
 status: atual
-updated: 2026-11-13
+updated: 2026-12-12
 method: POST
 path: /api/v1/auth/login
 source: src/modules/Auth/auth.controller.ts
@@ -15,7 +15,7 @@ Autentica um usuário dentro de **uma** organização e devolve o token de sess�
 
 A resposta diz em qual estado a sessão nasceu:
 
-- `authenticated`: sessão normal, válida por 12 horas absolutas e 30 minutos sem atividade. Cada requisição aceita renova a janela de inatividade.
+- `authenticated`: sessão normal, válida por 12 horas absolutas e 12 horas sem atividade (30 minutos até 2026-12-12). Cada requisição aceita renova a janela de inatividade.
 - `password_change_required`: sessão **restrita**, válida por 10 minutos, que só alcança [primeiro acesso](auth-primeiro-acesso.md) e [logout](auth-logout.md). Ela aparece quando o usuário tem troca obrigatória pendente (master criado por `npm run seed:platform`, administrador criado com a organização, senha redefinida por administrador ou **usuário convidado**). O convidado cadastrado por [POST /users](users-criar.md) tem status `pending` e entra **só** por esta sessão, com a senha provisória do convite dentro de 24 h; ele nunca recebe sessão normal antes de concluir o [primeiro acesso](auth-primeiro-acesso.md) (BE-06, 2026-11-03). O convidado **por link** (canal `email`, BE-31) não tem senha até [aceitar o convite](auth-convite-aceitar.md): o login responde `401 AUTH_INVALID_CREDENTIALS`, com o mesmo tempo e a mesma resposta de qualquer credencial inválida. Depois do aceite, ele é `active` e entra direto com sessão normal, sem primeiro acesso.
 
 - `terms_acceptance_required` (BE-32, decisão de Mateus em 2026-11-12/13): sessão **normal** (mesmos prazos de `authenticated`) de quem ainda não aceitou a versão vigente do [termo de uso e privacidade](terms-vigente.md), inclusive o master e quem já tinha conta. Ela só alcança [GET /profile](profile-consultar.md), [POST /terms/acceptances](terms-aceitar.md), [GET /terms/acceptances/me](terms-meus-aceites.md), [revogar o push](notifications-push-revogar.md) e [logout](auth-logout.md); as demais rotas protegidas respondem `403 TERMS_ACCEPTANCE_REQUIRED`. O aceite libera a mesma sessão, sem novo login. A troca de senha obrigatória tem prioridade: o termo vem depois do primeiro acesso e do novo login. Sem nenhuma versão publicada, ninguém cai neste estado.
@@ -62,7 +62,7 @@ curl -i -X POST 'https://api.example.com/api/v1/auth/login' \
     "accessToken": "F3dQ2p...Zc9",
     "tokenType": "Bearer",
     "expiresAt": "2026-09-23T00:00:00.000Z",
-    "idleTimeoutSeconds": 1800,
+    "idleTimeoutSeconds": 43200,
     "session": {
       "user": {
         "id": "8f14e45f-ceea-4b7a-9f0b-1c2d3e4f5a6b",
@@ -126,7 +126,7 @@ curl -i -X POST 'https://api.example.com/api/v1/auth/login' \
 | `data.accessToken` | texto base64url | sim | Token opaco de 256 bits. Exemplo truncado de propósito. |
 | `data.tokenType` | texto | sim | Sempre `Bearer`. |
 | `data.expiresAt` | texto ISO 8601, UTC | sim | Prazo **absoluto** da sessão: 12h na sessão normal, 10min na restrita. |
-| `data.idleTimeoutSeconds` | inteiro, segundos | não | `1800` na sessão normal; **ausente** na sessão restrita, que não tem janela de inatividade própria. |
+| `data.idleTimeoutSeconds` | inteiro, segundos | não | `43200` (12 horas) na sessão normal; **ausente** na sessão restrita, que não tem janela de inatividade própria. |
 | `data.session` | objeto | sim | Sessão do usuário (BE-27). Mesmo formato de [GET /profile](profile-consultar.md); propriedades abaixo. |
 | `data.session.user.id` | texto UUID | sim | Usuário autenticado. |
 | `data.session.user.name` | texto, até 180 | sim | Nome. |

@@ -65,7 +65,7 @@ export class LoginResponseDto {
   expiresAt!: string;
 
   @ApiPropertyOptional({
-    example: 1800,
+    example: 43200,
     description: 'Inatividade tolerada; ausente na sessao restrita.',
   })
   idleTimeoutSeconds?: number;
