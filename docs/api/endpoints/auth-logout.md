@@ -1,7 +1,7 @@
 ---
 title: Logout
 status: atual
-updated: 2026-11-13
+updated: 2026-12-12
 method: POST
 path: /api/v1/auth/logout
 source: src/modules/Auth/auth.controller.ts
@@ -55,7 +55,7 @@ Efeitos: a sessão recebe `revoked_at` e `revoked_reason = 'logout'` e a auditor
 
 | Status | `error.code` | Quando |
 | --- | --- | --- |
-| `401` | `AUTH_UNAUTHENTICATED` | Bearer ausente ou malformado; sessão inexistente, expirada, já revogada, parada além de 30 minutos, de usuário inativado ou de organização inativada. |
+| `401` | `AUTH_UNAUTHENTICATED` | Bearer ausente ou malformado; sessão inexistente, expirada, já revogada, parada além de 12 horas, de usuário inativado ou de organização inativada. |
 
 ```json
 {

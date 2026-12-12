@@ -6,8 +6,11 @@ import { registerAs } from '@nestjs/config';
  * futuro seja uma mudanca unica, registrada no vault.
  */
 export default registerAs('auth', () => ({
-  /** Sessao normal: 30 minutos sem atividade. */
-  sessionIdleSeconds: 1800,
+  /**
+   * Sessao normal: 12 horas sem atividade, igual ao prazo absoluto (decidido
+   * por Mateus em 2026-12-12; ate entao, 30 minutos).
+   */
+  sessionIdleSeconds: 43200,
   /** Sessao normal: 12 horas absolutas. */
   sessionAbsoluteSeconds: 43200,
   /** Sessao restrita de primeiro acesso: 10 minutos. */

@@ -1,7 +1,7 @@
 ---
 title: Manual de integração da API VitaCare
 status: atual
-updated: 2026-11-17
+updated: 2026-12-12
 ---
 
 # Manual de integração da API VitaCare
@@ -153,7 +153,7 @@ Cada requisição recompõe o contexto no banco, então revogação, expiração
 
 | Tipo de sessão | Origem | Validade | Alcance |
 | --- | --- | --- | --- |
-| `normal` | Login de conta sem troca pendente | 12 horas absolutas e 30 minutos sem atividade | Todas as rotas autenticadas |
+| `normal` | Login de conta sem troca pendente | 12 horas absolutas e 12 horas sem atividade (30 minutos até 2026-12-12) | Todas as rotas autenticadas |
 | `password_change` | Login de conta com troca obrigatória | 10 minutos absolutos | Apenas [primeiro acesso](endpoints/auth-primeiro-acesso.md) e [logout](endpoints/auth-logout.md) |
 
 **Termo de uso com aceite obrigatório (BE-32, decisões de Mateus em 2026-11-12/13).** Todo usuário, dos quatro perfis e o master, precisa aceitar a versão vigente do [termo de uso e privacidade](endpoints/terms-vigente.md) antes de usar o sistema; quem já tinha conta aceita no próximo acesso, e uma versão nova exige novo aceite. Não é outro tipo de sessão: a sessão é `normal`, e a mesma consulta que a valida a cada requisição diz se a vigente foi aceita. Sem o aceite, o login responde `data.state = "terms_acceptance_required"`, `session.permissions` vem vazia e `session.terms.required = true`, e toda rota protegida responde `403 TERMS_ACCEPTANCE_REQUIRED`, **exceto** [GET /profile](endpoints/profile-consultar.md), [POST /terms/acceptances](endpoints/terms-aceitar.md), [GET /terms/acceptances/me](endpoints/terms-meus-aceites.md), [revogar o push](endpoints/notifications-push-revogar.md) e [logout](endpoints/auth-logout.md). O aceite libera a mesma sessão na requisição seguinte. A versão nova vale também para quem já está logado: a próxima chamada recebe o `403`. O aceite é prova imutável (data e hora do servidor, IP, navegador, versão, hash, perfil e requisição) e sai na [consulta de aceites](endpoints/terms-aceites-listar.md), com a regra de escopo da auditoria. O texto fica versionado em `docs/termos/` e é publicado por migration, sem rota administrativa; a página pública é [`/termos`](endpoints/terms-pagina.md). A sessão restrita de primeiro acesso não passa por essa checagem: o aceite vem depois da troca de senha e do novo login.
@@ -666,7 +666,7 @@ Os protótipos do TCC (Figuras 31–46) mostram elementos que **não têm rota n
 | Relatório diário às 7h | 46 | adiada | nada |
 | Aviso ao admin quando familiar acessa | 46 | aviso adiado | consulta pela auditoria: `GET /audit-events` com a ação `auth.login_succeeded` |
 | 2FA dos administradores | 46 | adiada | nada; login só com código da organização, e-mail e senha |
-| Seletor "sessão máxima sem atividade" | 46 | valor fixo | informativo: 30 min sem atividade e 12 h absolutas, iguais para todos |
+| Seletor "sessão máxima sem atividade" | 46 | valor fixo | informativo: 12 h sem atividade (30 min até 2026-12-12) e 12 h absolutas, iguais para todos |
 | Aba Integrações; plano "Pro - Clínica", armazenamento, registros/mês | 46 | fora de escopo / catálogo Basic e Enterprise | `GET /organizations/me/plan` |
 
 Já atendidos pela API: relatórios Alertas e Intercorrências e Atividade dos Cuidadores (o "Eficiência" da Figura 43), filtro Condição, cards "N gerados" e lista de recentes (`/management-reports`, BE-30, plano Enterprise); logout (`POST /auth/logout`); resolver alerta, aba Resolvidos e marcar todos como lidos (`POST /alerts/{alertId}/resolve`, filtro `status`, `POST /notifications/read-all`); tela Alertas da Figura 42 com a lista da organização, a ordem por severidade e os contadores (`GET /alerts` sem `patientId` com `sort=priority`, `GET /alerts/summary`, BE-33); push e e-mail por preferência (`/notifications/preferences`), com o push possível no navegador desde o HTTPS de 2026-11-16, quando o frontend tiver o service worker e as chaves VAPID de produção estiverem configuradas.
